@@ -30,6 +30,12 @@ The first citation to a source in a chapter prints the full citation. Later cita
 
 Supply the pinpoint on every citation that needs one. A repeat reference does not inherit the preceding pinpoint. Do not put a citation command in a chapter title, section title, running header, caption, table of contents entry or PDF bookmark. Place the citation in adjacent prose or a suitable note instead. These moving elements may be processed more than once and can produce misleading citation state.
 
+### Prepare a full citation for LexThesis
+
+Atlas Footnote Organiser helps you prepare the full citation for a single source. Enter the source, choose the style and edition your faculty requires, and leave the **Pinpoint** field blank. Check the result against the work you read. [Open Atlas Footnote Organiser](https://albertito-ai.github.io/atlas-footnote-organiser/) · [Student handbook](https://albertito-ai.github.io/atlas-footnote-organiser/guides/how-to.html)
+
+Transfer the checked text to the full citation field of `\DeclareLawSource` in [authorities.tex](../references/authorities.tex). Restore italics with `\emph{...}` and omit the note’s terminal full stop. Supply your own short form and table or bibliography entry. When citing a particular passage, pass its pinpoint to `\lawcite`. LexThesis then links later notes to the first citation in that chapter.
+
 ## Add or edit an authority
 
 Each `\DeclareLawSource` has exactly eight brace-delimited arguments. For example:
