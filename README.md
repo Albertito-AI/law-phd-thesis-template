@@ -15,6 +15,8 @@ The project began with a study of [Victor Caldas's Groningen thesis template](ht
 
 [![Three pages from the working example: title, jurisdiction-grouped cases and legal footnotes](assets/lexthesis-preview.png)](examples/lexthesis-example.pdf)
 
+For a doctoral group or graduate school, [arrange LexThesis setup or training with Albert](https://alberttansinhon.com/work-with-albert/#lexthesis). We can adapt the template to your published requirements and compile a sample chapter with legal footnotes.
+
 ## What you get
 
 | Capability | How it helps |
