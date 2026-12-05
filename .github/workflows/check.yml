@@ -43,6 +43,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y latexmk texlive-luatex texlive-latex-extra texlive-fonts-recommended texlive-lang-european poppler-utils
+      - name: Check the installed TeX prerequisites
+        run: python3 scripts/doctor.py
       - name: Build the example
         env:
           THESIS_ENTRYPOINT: ${{ matrix.entrypoint }}
