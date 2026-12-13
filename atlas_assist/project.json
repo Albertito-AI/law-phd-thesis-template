@@ -1,0 +1,10 @@
+{
+  "project": "law-phd-thesis-template",
+  "sources": [
+    "README.md",
+    "docs/citations.md",
+    "docs/source-review.md",
+    "docs/submission-checklist.md"
+  ],
+  "sample_query": "claim register"
+}
