@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from scripts import build, check, package
@@ -222,14 +223,17 @@ class PackageTests(ProjectFixture):
         second_count, second_digest = package.create_package(self.root, second)
         self.assertEqual((count, digest), (second_count, second_digest))
         self.assertEqual(first.read_bytes(), second.read_bytes())
+        self.assertEqual(digest, hashlib.sha256(first.read_bytes()).hexdigest())
         with zipfile.ZipFile(first) as archive:
             manifest = json.loads(archive.read("MANIFEST.json"))
+            self.assertEqual(set(manifest["files"]), set(archive.namelist()) - {"MANIFEST.json"})
             self.assertIn("main.tex", manifest["files"])
             for name, expected in manifest["files"].items():
                 self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), expected)
 
     def test_private_files_git_history_and_outputs_are_excluded(self):
-        for directory in ("private", ".git", ".github", "build", "references/private"):
+        for directory in ("private", ".git", ".github", "build", "references/private",
+                          "assets/Confidential", "chapters/RAW-DATA", "examples/Notes"):
             path = self.root / directory
             path.mkdir(parents=True, exist_ok=True)
             (path / "secret.tex").write_text("private", encoding="utf-8")
@@ -238,6 +242,29 @@ class PackageTests(ProjectFixture):
         package.create_package(self.root, archive_path)
         with zipfile.ZipFile(archive_path) as archive:
             self.assertFalse(any("secret" in name or "private" in name or name.startswith(".") for name in archive.namelist()))
+
+    def test_failed_export_preserves_previous_zip_and_removes_staging_file(self):
+        output = self.root / "dist" / "template.zip"
+        package.create_package(self.root, output)
+        original = output.read_bytes()
+        with patch.object(zipfile.ZipFile, "writestr", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                package.create_package(self.root, output)
+        self.assertEqual(output.read_bytes(), original)
+        self.assertEqual(list(output.parent.iterdir()), [output])
+
+    def test_unreadable_directory_aborts_export(self):
+        output = self.root / "dist" / "template.zip"
+        with patch.object(package.os, "scandir", side_effect=PermissionError("access denied")):
+            with self.assertRaises(PermissionError):
+                package.create_package(self.root, output)
+        self.assertFalse(output.exists())
+
+    @unittest.skipUnless(hasattr(package.os, "mkfifo"), "requires named pipes")
+    def test_special_file_is_never_read_as_a_chapter(self):
+        package.os.mkfifo(self.root / "references" / "blocked.tex")
+        with self.assertRaisesRegex(ValueError, "regular source"):
+            package.selected_files(self.root)
 
     def test_symlink_cannot_smuggle_external_content_into_export(self):
         link = self.root / "references" / "external.tex"
