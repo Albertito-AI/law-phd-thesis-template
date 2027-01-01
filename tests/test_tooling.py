@@ -65,6 +65,25 @@ class SourceAuditTests(ProjectFixture):
             + r"\verb|\lawcite{unknown}|", encoding="utf-8")
         self.assertNotIn("unknown-source", self.codes())
 
+    def test_comment_and_inline_examples_do_not_hide_active_citations(self):
+        for opener in (r"% \begin{verbatim}", r"\verb|\begin{verbatim}|"):
+            with self.subTest(opener=opener):
+                text = "\n".join((
+                    opener,
+                    r"\lawcite{active-one}",
+                    r"\begin{verbatim}",
+                    r"% \lawcite{literal}",
+                    r"\end{verbatim}",
+                    r"\verb|% \lawcite{literal}| \lawcite{active-two}",
+                ))
+                (self.root / "main.tex").write_text(text, encoding="utf-8")
+                issues = check.audit_sources(self.root)
+                actual = [(i.line, i.message) for i in issues if i.code == "unknown-source"]
+                self.assertEqual(actual, [
+                    (2, r"\lawcite refers to unknown source 'active-one'."),
+                    (6, r"\lawcite refers to unknown source 'active-two'."),
+                ])
+
     def test_source_needs_a_verification_row(self):
         self.rows = []
         self.write_register()
@@ -164,6 +183,20 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(parsed[0][1][4], r"\emph{A \{B\}} 50\%")
         cited = list(literal_commands(r"\lawcite[{[32]--[35]}]{k}", ("lawcite",), optional=True))
         self.assertEqual(cited[0][1], ("k",))
+
+    def test_literal_delimiters_and_escaped_percent_keep_line_positions(self):
+        source = "\n".join((
+            r"\% \lawcite{first}",
+            r"\\% \lawcite{comment}",
+            r"\verb*%\lawcite{example}% \lawcite{second}",
+        ))
+        masked = executable_tex(source)
+        self.assertEqual(len(masked), len(source))
+        self.assertEqual(masked.count("\n"), source.count("\n"))
+        self.assertEqual(
+            list(literal_commands(masked, ("lawcite",))),
+            [("lawcite", ("first",), 1), ("lawcite", ("second",), 3)],
+        )
 
     def test_unclosed_optional_argument_fails(self):
         with self.assertRaises(SourceSyntaxError):

@@ -49,18 +49,18 @@ def strip_comments(text: str) -> str:
 
 
 def executable_tex(text: str) -> str:
-    """Hide literal examples before auditing actual citation commands."""
-    # These environments do not interpret citation commands in their bodies.
-    environments = r"(verbatim\*?|Verbatim|lstlisting|minted)"
-    text = re.sub(
-        r"\\begin\{" + environments + r"\}.*?\\end\{\1\}",
-        lambda match: blank(match.group()), text, flags=re.DOTALL,
+    """Hide comments and literal examples in source order, preserving line numbers."""
+    # A comment or inline example can contain a literal environment opener.
+    # Recognise the earliest token first so it cannot consume actual citations.
+    environments = r"(?P<environment>verbatim\*?|Verbatim|lstlisting|minted)"
+    tokens = (
+        r"(?P<literal>\\begin\{" + environments + r"\}(?s:.*?)\\end\{(?P=environment)\}"
+        r"|\\verb\*?(?P<delimiter>[^A-Za-z\s])[^\r\n]*?(?P=delimiter))"
+        r"|(?P<comment>%[^\r\n]*)"
+        r"|(?P<escaped>\\[^\r\n])"
     )
-    text = re.sub(
-        r"\\verb\*?([^A-Za-z\s])(.*?)\1",
-        lambda match: blank(match.group()), text,
-    )
-    return strip_comments(text)
+    return re.sub(tokens, lambda match: blank(match.group()) if not match.group("escaped")
+                  else match.group(), text)
 
 
 def read_group(text: str, offset: int, opening: str = "{") -> tuple[str, int]:
