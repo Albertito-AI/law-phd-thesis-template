@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a [worked lesson](LEARNING.md) on first citations, source pinpoints, thesis page references and the limits of the source register.
 - Clarify generated PDF and diagnostic-log locations for local builds, and provide an explicit Python command for checking missing packages.
 
 ## 1.0.0: 8 November 2026
